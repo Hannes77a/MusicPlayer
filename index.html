@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Musikplayer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1218" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f2f3f7; --surface:#ffffff; --ink:#161923; --muted:#6f7687;
+  --line:#e2e5ed; --accent:#3454d1; --on-accent:#ffffff; --soft:#e7ebfc;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1218; --surface:#171b24; --ink:#eceff6; --muted:#8c94a7;
+    --line:#252b38; --accent:#8ea6ff; --on-accent:#0d1230; --soft:#222a45;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{display:block;fill:currentColor}
+
+.app{height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+
+/* Kopf: aktueller Ordner */
+header{padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 6px}
+.folder-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 8px;border-radius:14px}
+.folder-btn:active{background:var(--soft)}
+.folder-btn .txt{flex:1;min-width:0}
+.f-name{display:block;font-size:22px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-sub{display:block;font-size:13.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder-btn svg{width:26px;height:26px;color:var(--muted);flex:none}
+
+/* Titelliste */
+main{flex:1;overflow-y:auto;padding:4px 10px 16px;scroll-behavior:smooth}
+#tracks{list-style:none;margin:0;padding:0}
+.track{display:flex;align-items:center;width:100%;text-align:left;gap:12px;padding:14px 12px;border-radius:14px;position:relative}
+.track:active{background:var(--soft)}
+.track .t{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.track.done .t{color:var(--muted)}
+.track.now{background:var(--soft)}
+.track.now .t{font-weight:650;color:var(--ink)}
+.track.now::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--accent)}
+.track .bars{width:18px;height:16px;display:none;align-items:flex-end;gap:2px;flex:none}
+.track.now .bars{display:flex}
+.bars i{flex:1;background:var(--accent);border-radius:1px;height:30%}
+.playing .track.now .bars i{animation:eq 900ms ease-in-out infinite alternate}
+.playing .track.now .bars i:nth-child(2){animation-delay:-300ms}
+.playing .track.now .bars i:nth-child(3){animation-delay:-600ms}
+@keyframes eq{from{height:25%}to{height:100%}}
+@media (prefers-reduced-motion:reduce){.playing .track.now .bars i{animation:none;height:60%}}
+
+/* Leere Zustände */
+.empty{padding:48px 22px;text-align:center}
+.empty h2{margin:0 0 8px;font-size:20px}
+.empty p{margin:0 auto 22px;max-width:30ch;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:16px;
+  background:var(--accent);color:var(--on-accent);font-weight:650}
+.btn.ghost{background:var(--soft);color:var(--accent)}
+
+/* Steuerung unten – immer sichtbar */
+.dock{background:var(--surface);border-radius:28px 28px 0 0;padding:16px 20px calc(env(safe-area-inset-bottom,0px) + 16px);
+  box-shadow:0 -1px 0 var(--line),0 -12px 32px rgba(10,14,30,.06)}
+.now-title{font-size:17px;font-weight:650;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:24px}
+.seek{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:6px;
+  font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+  background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--accent);margin-top:-8px;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--accent)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--surface)}
+
+.transport{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:6px}
+.ctl{width:60px;height:60px;border-radius:50%;display:grid;place-items:center}
+.ctl:active{background:var(--soft)}
+.ctl svg{width:32px;height:32px}
+.ctl[disabled]{opacity:.3;pointer-events:none}
+.ctl.play{width:78px;height:78px;background:var(--accent);color:var(--on-accent)}
+.ctl.play:active{filter:brightness(.92);background:var(--accent)}
+.ctl.play svg{width:38px;height:38px}
+
+.speed{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:10px;margin-top:14px;align-items:center}
+.sbtn{height:56px;border-radius:18px;background:var(--soft);color:var(--accent);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.sbtn:active{filter:brightness(.94);transform:scale(.98)}
+.sval{text-align:center;font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;padding:6px 0;border-radius:14px}
+.sval small{font-size:.6em;font-weight:600;margin-left:1px;color:var(--muted)}
+
+/* Ordner-Auswahl */
+.scrim{position:fixed;inset:0;background:rgba(8,10,20,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:82dvh;max-width:560px;margin:0 auto;background:var(--surface);
+  border-radius:28px 28px 0 0;transform:translateY(105%);transition:transform .24s cubic-bezier(.2,.8,.2,1);z-index:11;
+  display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet.open{transform:none}
+.sheet h3{margin:0;padding:20px 22px 8px;font-size:19px}
+.sheet .list{overflow-y:auto;padding:0 10px}
+.frow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 12px;border-radius:14px}
+.frow:active{background:var(--soft)}
+.frow.cur{background:var(--soft)}
+.frow .n{flex:1;min-width:0}
+.frow .n b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .n span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .c{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.sheet .foot{padding:12px 16px 16px;display:grid;gap:10px;border-top:1px solid var(--line);margin-top:8px}
+.foot .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foot .btn{min-height:48px;padding:0 12px}
+.roots{font-size:13px;color:var(--muted);display:grid;gap:2px}
+.root{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
+.root button{color:var(--muted);padding:8px 10px;border-radius:10px;text-decoration:underline}
+
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 250px);transform:translate(-50%,10px);
+  background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-size:14.5px;max-width:86vw;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <button class="folder-btn" id="folderBtn" aria-label="Ordner wechseln">
+      <span class="txt"><span class="f-name" id="fName">Musikplayer</span><span class="f-sub" id="fSub"></span></span>
+      <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <ul id="tracks"></ul>
+    <div class="empty" id="empty" hidden></div>
+  </main>
+
+  <section class="dock" aria-label="Wiedergabe">
+    <div class="now-title" id="nowTitle">Kein Titel</div>
+    <div class="seek">
+      <span id="tCur">0:00</span>
+      <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Position">
+      <span id="tDur">0:00</span>
+    </div>
+    <div class="transport">
+      <button class="ctl" id="prev" aria-label="Vorherige Datei"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+      <button class="ctl play" id="play" aria-label="Wiedergabe"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+      <button class="ctl" id="next" aria-label="Nächste Datei"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+    </div>
+    <div class="speed">
+      <button class="sbtn" id="slower" aria-label="Langsamer">−0.05</button>
+      <button class="sval" id="sval" aria-label="Tempo, tippen für 1.2×">1.2<small>×</small></button>
+      <button class="sbtn" id="faster" aria-label="Schneller">+0.05</button>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Ordner">
+  <h3>Ordner</h3>
+  <div class="list" id="fList"></div>
+  <div class="foot">
+    <div class="row2">
+      <button class="btn" id="addBtn">Ordner hinzufügen</button>
+      <button class="btn ghost" id="rescanBtn">Neu einlesen</button>
+    </div>
+    <div class="roots" id="roots"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<audio id="audio" preload="metadata"></audio>
+<input type="file" id="fallback" multiple webkitdirectory hidden>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const DEFAULT_SPEED = 1.2, MIN_SPEED = 0.5, MAX_SPEED = 3;
+const MIME = {mp3:'audio/mpeg', m4a:'audio/mp4', m4b:'audio/mp4', aac:'audio/aac', flac:'audio/flac',
+  ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', weba:'audio/webm', webm:'audio/webm'};
+const extOf = n => (n.includes('.') ? n.split('.').pop() : '').toLowerCase();
+const stripExt = n => n.replace(/\.[^.]+$/, '');
+const coll = new Intl.Collator('de', {numeric:true, sensitivity:'base'});
+const byName = (a, b) => coll.compare(a.name, b.name);
+
+/* ---------- Gespeicherter Zustand (zuletzt gehört, Tempo) ---------- */
+const LS = 'musikplayer.v1';
+let st = {last:null, speed:DEFAULT_SPEED, pos:{}};
+try { const s = JSON.parse(localStorage.getItem(LS)); if (s) st = Object.assign(st, s); } catch {}
+const persist = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch {} };
+
+/* ---------- Gemerkte Ordner-Zugriffe (IndexedDB) ---------- */
+const DB = {
+  _db:null,
+  async open(){
+    if (this._db) return this._db;
+    this._db = await new Promise((res, rej) => {
+      const r = indexedDB.open('musikplayer', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('roots', {keyPath:'id'});
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return this._db;
+  },
+  async tx(mode, fn){
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('roots', mode);
+      const req = fn(t.objectStore('roots'));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  },
+  all(){ return this.tx('readonly', s => s.getAll()); },
+  put(v){ return this.tx('readwrite', s => s.put(v)); },
+  del(id){ return this.tx('readwrite', s => s.delete(id)); }
+};
+
+/* ---------- Daten ---------- */
+let roots = [];          // {id, name, handle}
+let scanned = [];        // Ordner aus Zugriffen
+let localFolders = [];   // Ordner aus dem Fallback (nur diese Sitzung)
+let folders = [];
+let needPerm = false;
+let cur = null;          // aktueller Ordner
+let idx = 0;             // Index des aktuellen Titels
+let speed = DEFAULT_SPEED;
+let objUrl = null, loadId = 0, pendingTime = 0, wantPlay = false, seeking = false, lastSave = 0;
+
+const audio = $('#audio');
+audio.preservesPitch = true;
+
+/* ---------- Ordner einlesen ---------- */
+async function walk(dir, parts, out, depth = 0){
+  const files = [], subs = [];
+  for await (const [name, h] of dir.entries()){
+    if (name.startsWith('.')) continue;
+    if (h.kind === 'file'){ if (MIME[extOf(name)]) files.push({name, handle:h}); }
+    else if (depth < 8) subs.push({name, h});
+  }
+  if (files.length){
+    files.sort(byName);
+    out.push({id:parts.join('/'), name:parts[parts.length - 1], parent:parts.slice(0, -1).join(' / '), files});
+  }
+  subs.sort(byName);
+  for (const s of subs) await walk(s.h, [...parts, s.name], out, depth + 1);
+}
+
+async function scanAll(){
+  const out = [];
+  needPerm = false;
+  for (const r of roots){
+    try {
+      const p = await r.handle.queryPermission({mode:'read'});
+      if (p !== 'granted'){ needPerm = true; continue; }
+      await walk(r.handle, [r.name], out);
+    } catch { needPerm = true; }
+  }
+  scanned = out;
+  mergeFolders();
+}
+function mergeFolders(){
+  const map = new Map();
+  scanned.forEach(f => map.set(f.id, f));
+  localFolders.forEach(f => map.set(f.id, f));
+  folders = [...map.values()].sort((a, b) => coll.compare(a.id, b.id));
+  if (cur){ // laufenden Ordner mit neuer Dateiliste verknüpfen
+    const nf = folders.find(f => f.id === cur.id);
+    if (nf){
+      const name = cur.files[idx] && cur.files[idx].name;
+      cur = nf;
+      const k = nf.files.findIndex(x => x.name === name);
+      if (k >= 0) idx = k;
+    }
+  }
+}
+
+/* ---------- Ordner hinzufügen ---------- */
+async function addFolder(){
+  if (window.showDirectoryPicker){
+    try {
+      const h = await window.showDirectoryPicker({mode:'read', id:'musik', startIn:'music'});
+      for (const r of roots){
+        if (await r.handle.isSameEntry(h)){ toast('Dieser Ordner ist schon hinzugefügt.'); closeSheet(); return; }
+      }
+      const root = {id:(crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), name:h.name, handle:h};
+      try { await DB.put(root); } catch { toast('Zugriff kann nicht dauerhaft gespeichert werden.'); }
+      roots.push(root);
+      await scanAll();
+      closeSheet();
+      if (!cur && folders.length) openFolder(pickStart(), false);
+      renderAll();
+    } catch (e){
+      if (e.name === 'AbortError') return;
+      toast(e.name === 'SecurityError'
+        ? 'Dieser Ordner ist gesperrt. Wähle einen Unterordner, z. B. in „Music“.'
+        : 'Ordner konnte nicht geöffnet werden.');
+    }
+  } else {
+    $('#fallback').click();
+  }
+}
+function onFallback(ev){
+  const files = [...ev.target.files].filter(f => MIME[extOf(f.name)]);
+  ev.target.value = '';
+  if (!files.length){ toast('Keine Musikdateien gefunden.'); return; }
+  const groups = new Map();
+  for (const f of files){
+    const rel = f.webkitRelativePath || '';
+    const parts = rel ? rel.split('/').slice(0, -1) : ['Dateiauswahl'];
+    const id = parts.join('/');
+    if (!groups.has(id)) groups.set(id, {id, name:parts[parts.length - 1], parent:parts.slice(0, -1).join(' / '), files:[]});
+    groups.get(id).files.push({name:f.name, file:f});
+  }
+  groups.forEach(g => { g.files.sort(byName); localFolders = localFolders.filter(x => x.id !== g.id); localFolders.push(g); });
+  mergeFolders();
+  closeSheet();
+  if (!cur) openFolder(pickStart(), false);
+  renderAll();
+}
+async function removeRoot(id){
+  roots = roots.filter(r => r.id !== id);
+  try { await DB.del(id); } catch {}
+  await scanAll();
+  renderAll(); renderSheet();
+}
+async function grantAccess(){
+  for (const r of roots){ try { await r.handle.requestPermission({mode:'read'}); } catch {} }
+  await scanAll();
+  if (!cur && folders.length) openFolder(pickStart(), false);
+  renderAll(); renderSheet();
+}
+
+/* ---------- Wiedergabe ---------- */
+function pickStart(){ return folders.find(f => f.id === st.last) || folders[0]; }
+
+function openFolder(f, autoplay){
+  if (!f) return;
+  savePos(true);
+  cur = f;
+  const s = st.pos[f.id];
+  let i = 0, t = 0;
+  if (s){ const k = f.files.findIndex(x => x.name === s.n); if (k >= 0){ i = k; t = s.t || 0; } }
+  st.last = f.id; persist();
+  renderHeader(); renderTracks();
+  loadTrack(i, {time:t, autoplay});
+}
+
+async function loadTrack(i, {time = 0, autoplay = false} = {}){
+  if (!cur || !cur.files[i]) return;
+  const my = ++loadId;
+  const f = cur.files[i];
+  let file;
+  try { file = f.file || await f.handle.getFile(); }
+  catch {
+    toast('Zugriff fehlt – bitte Ordner-Zugriff erneuern.');
+    needPerm = true; renderAll();
+    return;
+  }
+  if (my !== loadId) return;
+  if (objUrl) URL.revokeObjectURL(objUrl);
+  objUrl = URL.createObjectURL(file.slice(0, file.size, MIME[extOf(f.name)] || file.type));
+  idx = i;
+  pendingTime = time;
+  wantPlay = autoplay;
+  audio.src = objUrl;
+  audio.defaultPlaybackRate = speed;
+  audio.playbackRate = speed;
+  saveRaw(f.name, time);
+  renderTrackMarks(true);
+  $('#nowTitle').textContent = stripExt(f.name);
+  $('#tCur').textContent = fmt(time);
+  setSeek(time, 0);
+  updateMeta();
+  if (autoplay) audio.play().catch(() => {});
+}
+
+function togglePlay(){
+  if (!cur) return;
+  if (!audio.src){ loadTrack(idx, {autoplay:true}); return; }
+  if (audio.paused){ wantPlay = true; audio.play().catch(() => {}); }
+  else { wantPlay = false; audio.pause(); }
+}
+function next(){ if (cur && idx < cur.files.length - 1) loadTrack(idx + 1, {autoplay:!audio.paused || wantPlay}); }
+function prev(){
+  if (!cur) return;
+  if (idx > 0) loadTrack(idx - 1, {autoplay:!audio.paused || wantPlay});
+  else { audio.currentTime = 0; }
+}
+
+audio.addEventListener('loadedmetadata', () => {
+  if (pendingTime > 0 && isFinite(audio.duration) && pendingTime < audio.duration - 1) audio.currentTime = pendingTime;
+  pendingTime = 0;
+  setSeek(audio.currentTime, audio.duration);
+});
+audio.addEventListener('durationchange', () => setSeek(audio.currentTime, audio.duration));
+audio.addEventListener('timeupdate', () => {
+  if (!seeking) setSeek(audio.currentTime, audio.duration);
+  if (Date.now() - lastSave > 2000) savePos();
+  updatePosState();
+});
+audio.addEventListener('play', () => { setPlayingUI(true); });
+audio.addEventListener('pause', () => { setPlayingUI(false); savePos(true); });
+audio.addEventListener('ended', () => {
+  if (cur && idx < cur.files.length - 1){
+    loadTrack(idx + 1, {autoplay:true});
+  } else if (cur){
+    // Ende des Ordners: stoppen, nicht weiterspringen
+    wantPlay = false;
+    saveRaw(cur.files[idx].name, 0);
+    audio.currentTime = 0;
+    setSeek(0, audio.duration);
+  }
+});
+audio.addEventListener('error', () => {
+  if (!audio.src) return;
+  toast('Diese Datei kann nicht abgespielt werden.');
+  if (cur && wantPlay && idx < cur.files.length - 1) loadTrack(idx + 1, {autoplay:true});
+});
+
+/* ---------- Position merken ---------- */
+function saveRaw(name, t){
+  if (!cur) return;
+  st.last = cur.id;
+  st.pos[cur.id] = {n:name, t:Math.max(0, Math.floor(t))};
+  persist(); lastSave = Date.now();
+}
+function savePos(force){
+  if (!cur || !cur.files[idx] || !audio.src) return;
+  if (!force && audio.paused) return;
+  if (pendingTime > 0) return; // Datei lädt noch, Zielzeit nicht überschreiben
+  saveRaw(cur.files[idx].name, audio.currentTime || 0);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(true); });
+addEventListener('pagehide', () => savePos(true));
+
+/* ---------- Tempo ---------- */
+function setSpeed(v){
+  v = Math.round(v * 100) / 100;
+  speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, v));
+  audio.defaultPlaybackRate = speed;
+  audio.playbackRate = speed;
+  st.speed = speed; persist();
+  $('#sval').innerHTML = fmtSpeed(speed) + '<small>×</small>';
+  updatePosState();
+}
+const fmtSpeed = v => String(Number(v.toFixed(2)));
+
+/* ---------- Anzeige ---------- */
+function fmt(s){
+  if (!isFinite(s) || s < 0) s = 0;
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+}
+function setSeek(t, d){
+  const el = $('#seek');
+  const dur = isFinite(d) && d > 0 ? d : 0;
+  el.max = dur || 1;
+  el.value = Math.min(t || 0, dur || 1);
+  el.style.setProperty('--p', dur ? (Math.min(t, dur) / dur * 100) + '%' : '0%');
+  $('#tCur').textContent = fmt(t);
+  $('#tDur').textContent = dur ? fmt(dur) : '0:00';
+}
+function setPlayingUI(p){
+  $('#app').classList.toggle('playing', p);
+  $('#playIcon').setAttribute('d', p ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M8 5v14l11-7z');
+  $('#play').setAttribute('aria-label', p ? 'Pause' : 'Wiedergabe');
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = p ? 'playing' : 'paused';
+}
+function renderHeader(){
+  $('#fName').textContent = cur ? cur.name : 'Musikplayer';
+  $('#fSub').textContent = cur ? (cur.parent ? cur.parent + ' · ' : '') + cur.files.length + ' Titel' : (folders.length ? 'Ordner wählen' : '');
+  $('#next').disabled = !cur || idx >= cur.files.length - 1;
+}
+function renderTracks(){
+  const ul = $('#tracks');
+  ul.textContent = '';
+  if (!cur) return;
+  cur.files.forEach((f, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = 'track'; b.dataset.i = i;
+    const bars = document.createElement('span'); bars.className = 'bars'; bars.innerHTML = '<i></i><i></i><i></i>';
+    const t = document.createElement('span'); t.className = 't'; t.textContent = stripExt(f.name);
+    b.append(bars, t);
+    b.addEventListener('click', () => {
+      if (i === idx && audio.src) togglePlay(); else loadTrack(i, {autoplay:true});
+    });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  renderTrackMarks(true);
+}
+function renderTrackMarks(scroll){
+  const items = document.querySelectorAll('#tracks .track');
+  items.forEach((b, i) => { b.classList.toggle('now', i === idx); b.classList.toggle('done', i < idx); });
+  $('#next').disabled = !cur || idx >= cur.files.length - 1;
+  if (scroll && items[idx]) items[idx].scrollIntoView({block:'center'});
+}
+function renderEmpty(){
+  const e = $('#empty');
+  e.textContent = '';
+  const h = document.createElement('h2'), p = document.createElement('p'), b = document.createElement('button');
+  b.className = 'btn';
+  if (cur){ e.hidden = true; return; }
+  e.hidden = false;
+  if (!roots.length && !folders.length){
+    h.textContent = 'Musikordner auswählen';
+    p.textContent = 'Wähle den Ordner mit deiner Musik. Unterordner erscheinen automatisch als eigene Ordner.';
+    b.textContent = 'Ordner auswählen'; b.onclick = addFolder;
+  } else if (needPerm){
+    h.textContent = 'Zugriff erneuern';
+    p.textContent = 'Der Browser braucht nach dem Neustart kurz deine Erlaubnis, um die Musik zu lesen.';
+    b.textContent = 'Zugriff erlauben'; b.onclick = grantAccess;
+  } else {
+    h.textContent = 'Keine Musik gefunden';
+    p.textContent = 'In den freigegebenen Ordnern liegen keine abspielbaren Dateien.';
+    b.textContent = 'Ordner hinzufügen'; b.onclick = addFolder;
+  }
+  e.append(h, p, b);
+}
+function renderAll(){
+  renderHeader();
+  renderEmpty();
+  // Hinweis, wenn Zugriff abgelaufen ist, aber ein Ordner schon offen ist
+  if (cur && needPerm) toast('Zugriff abgelaufen – im Ordner-Menü erneuern.');
+}
+
+/* ---------- Ordner-Menü ---------- */
+function renderSheet(){
+  const l = $('#fList');
+  l.textContent = '';
+  if (needPerm && roots.length){
+    const b = document.createElement('button');
+    b.className = 'btn'; b.style.cssText = 'width:100%;margin:4px 0 10px';
+    b.textContent = 'Zugriff erlauben'; b.onclick = async () => { await grantAccess(); };
+    l.appendChild(b);
+  }
+  folders.forEach(f => {
+    const b = document.createElement('button');
+    b.className = 'frow' + (cur && cur.id === f.id ? ' cur' : '');
+    const n = document.createElement('span'); n.className = 'n';
+    const t = document.createElement('b'); t.textContent = f.name;
+    const s = document.createElement('span'); s.textContent = f.parent || ' ';
+    n.append(t, s);
+    const c = document.createElement('span'); c.className = 'c';
+    const sp = st.pos[f.id];
+    const k = sp ? f.files.findIndex(x => x.name === sp.n) : -1;
+    c.textContent = (k >= 0 ? (k + 1) : 0) + ' / ' + f.files.length;
+    b.append(n, c);
+    b.onclick = () => { closeSheet(); if (!cur || cur.id !== f.id) openFolder(f, true); };
+    l.appendChild(b);
+  });
+  const r = $('#roots');
+  r.textContent = '';
+  roots.forEach(x => {
+    const d = document.createElement('div'); d.className = 'root';
+    const nm = document.createElement('span'); nm.textContent = 'Freigegeben: ' + x.name;
+    const rm = document.createElement('button'); rm.textContent = 'Entfernen';
+    rm.onclick = () => removeRoot(x.id);
+    d.append(nm, rm); r.appendChild(d);
+  });
+}
+function openSheet(){ renderSheet(); $('#sheet').classList.add('open'); $('#scrim').classList.add('open'); }
+function closeSheet(){ $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); }
+
+let toastT;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------- Sperrbildschirm / Benachrichtigung ---------- */
+function updateMeta(){
+  if (!('mediaSession' in navigator) || !cur || !cur.files[idx]) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: stripExt(cur.files[idx].name), artist: cur.name, album: cur.parent || '',
+    artwork: [{src:'icon-512.png', sizes:'512x512', type:'image/png'}]
+  });
+}
+function updatePosState(){
+  if (!('mediaSession' in navigator) || !isFinite(audio.duration) || !audio.duration) return;
+  try { navigator.mediaSession.setPositionState({duration:audio.duration, playbackRate:audio.playbackRate || speed, position:Math.min(audio.currentTime, audio.duration)}); } catch {}
+}
+if ('mediaSession' in navigator){
+  const ms = navigator.mediaSession;
+  const set = (a, fn) => { try { ms.setActionHandler(a, fn); } catch {} };
+  set('play', () => { wantPlay = true; audio.play().catch(() => {}); });
+  set('pause', () => { wantPlay = false; audio.pause(); });
+  set('previoustrack', prev);
+  set('nexttrack', next);
+  set('seekbackward', d => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || 15)); });
+  set('seekforward', d => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + (d.seekOffset || 15)); });
+  set('seekto', d => { audio.currentTime = d.seekTime; });
+}
+
+/* ---------- Events ---------- */
+$('#play').onclick = togglePlay;
+$('#next').onclick = next;
+$('#prev').onclick = prev;
+$('#faster').onclick = () => setSpeed(speed + 0.05);
+$('#slower').onclick = () => setSpeed(speed - 0.05);
+$('#sval').onclick = () => setSpeed(DEFAULT_SPEED);
+$('#folderBtn').onclick = openSheet;
+$('#scrim').onclick = closeSheet;
+$('#addBtn').onclick = addFolder;
+$('#rescanBtn').onclick = async () => { await scanAll(); renderAll(); renderSheet(); toast('Ordner neu eingelesen.'); };
+$('#fallback').addEventListener('change', onFallback);
+const seekEl = $('#seek');
+seekEl.addEventListener('pointerdown', () => { seeking = true; });
+seekEl.addEventListener('input', () => {
+  const v = +seekEl.value;
+  $('#tCur').textContent = fmt(v);
+  seekEl.style.setProperty('--p', (v / (+seekEl.max || 1) * 100) + '%');
+  if (!audio.paused || audio.readyState > 0) audio.currentTime = v;
+});
+seekEl.addEventListener('change', () => { seeking = false; savePos(true); });
+
+/* ---------- Start ---------- */
+(async function init(){
+  setSpeed(typeof st.speed === 'number' ? st.speed : DEFAULT_SPEED);
+  try { roots = (await DB.all()) || []; } catch { roots = []; }
+  await scanAll();
+  if (folders.length){
+    openFolder(pickStart(), false); // öffnet beim letzten Titel an der letzten Stelle, pausiert
+  }
+  renderAll();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+})();
+</script>
+</body>
+</html>

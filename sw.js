@@ -1,6 +1,11 @@
-const C = 'musikplayer-v3';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const C = 'musikplayer-v5';
+const FILES = ['./', 'index.html', 'horst.html', 'manifest.webmanifest', 'manifest-horst.webmanifest',
+  'icon-192.png', 'icon-512.png', 'icon-horst-180.png', 'icon-horst-192.png', 'icon-horst-512.png'];
+self.addEventListener('install', e => {
+  // einzeln cachen: fehlt eine Datei im Repo, läuft der Rest trotzdem
+  e.waitUntil(caches.open(C).then(c => Promise.allSettled(FILES.map(f => c.add(f)))));
+  self.skipWaiting();
+});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))));
   self.clients.claim();

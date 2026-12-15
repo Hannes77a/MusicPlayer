@@ -8,9 +8,14 @@
 <meta name="theme-color" content="#0f1218" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Music Player">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+window.ENTRY_THEME='classic';
+(function(){var t=window.ENTRY_THEME;try{var s=JSON.parse(localStorage.getItem('musikplayer.v1'));if(s&&(s.theme==='classic'||s.theme==='horst'))t=s.theme;}catch(e){}document.documentElement.dataset.theme=t;})();
+</script>
 <style>
 :root{
   --bg:#f2f3f7; --surface:#ffffff; --ink:#161923; --muted:#6f7687;
@@ -122,16 +127,130 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-size:14.5px;max-width:86vw;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Basis-Bausteine (für beide Designs) */
+.hbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--muted)}
+.hbtn:active{background:var(--soft)}
+.hbtn svg{width:24px;height:24px}
+.stripes{display:none;flex:none;height:14px;margin-top:env(safe-area-inset-top,0px);
+  background:linear-gradient(#b3402b 0 25%,#d9621b 25% 50%,#e8b33a 50% 75%,#7a8b2e 75% 100%)}
+.logo-wrap{display:none;justify-content:center;padding:10px 0 6px}
+.logo{width:min(340px,86vw);height:auto;display:block;filter:drop-shadow(0 5px 0 rgba(0,0,0,.35))}
+.nowtxt{display:block;min-width:0;flex:1}
+.rec{display:none}
+
+/* ===== Design „DJ Horst“ (70er) ===== */
+html[data-theme="horst"]{
+  --choc:#2a1810; --choc2:#3a2217; --choc3:#4d2e1d;
+  --cream:#f3e3be; --orange:#d9621b; --mustard:#e8b33a; --avocado:#7a8b2e; --rust:#b3402b;
+  --bg:#2a1810; --surface:#3a2217; --ink:#f3e3be; --muted:#bba98a;
+  --line:#4d2e1d; --accent:#d9621b; --on-accent:#2a1810; --soft:#4d2e1d;
+  --font-display:"Cooper Black","Bauhaus 93","Rockwell Extra Bold",Georgia,serif;
+  --font-body:"Trebuchet MS","Gill Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html[data-theme="horst"] body{
+  background:radial-gradient(circle at 15% 10%,#5a3320 0,transparent 45%),radial-gradient(circle at 90% 90%,#4a2a18 0,transparent 40%),var(--choc);
+  font-family:var(--font-body)}
+[data-theme="horst"] .stripes{display:block}
+[data-theme="horst"] .logo-wrap{display:flex}
+[data-theme="horst"] header{padding-top:10px;gap:8px}
+[data-theme="horst"] .f-name{font-family:var(--font-display);font-weight:800;color:var(--mustard)}
+[data-theme="horst"] .f-sub{color:var(--cream);opacity:.7}
+[data-theme="horst"] .up,[data-theme="horst"] .hbtn{width:44px;height:44px;border:3px solid var(--mustard);background:var(--choc);color:var(--cream)}
+[data-theme="horst"] .up:active,[data-theme="horst"] .hbtn:active{background:var(--choc3)}
+[data-theme="horst"] .up svg,[data-theme="horst"] .hbtn svg{width:22px;height:22px}
+
+[data-theme="horst"] main{padding:6px 16px 24px 12px;scrollbar-color:var(--orange) var(--choc)}
+[data-theme="horst"] #list{background:var(--choc2);border:3px solid var(--mustard);border-radius:24px 24px 24px 8px;box-shadow:6px 6px 0 var(--rust);padding:8px}
+[data-theme="horst"] .row{border:2px solid transparent;padding:10px 12px}
+[data-theme="horst"] .row:active{background:var(--choc3)}
+[data-theme="horst"] .row.now{background:var(--choc);border-color:var(--orange)}
+[data-theme="horst"] .row.now::before{display:none}
+[data-theme="horst"] .row.now .t{color:var(--mustard)}
+[data-theme="horst"] .row.dir .ic{color:var(--mustard)}
+[data-theme="horst"] .bars i{background:var(--orange)}
+[data-theme="horst"] .rm{color:var(--mustard)}
+[data-theme="horst"] .empty h2{font-family:var(--font-display);font-weight:800;color:var(--mustard)}
+[data-theme="horst"] .banner{background:var(--choc);border:2px solid var(--orange);border-radius:14px}
+[data-theme="horst"] .btn{background:var(--orange);color:var(--choc);border:3px solid var(--cream);border-radius:99px;box-shadow:0 4px 0 var(--rust);font-weight:700}
+[data-theme="horst"] .btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--rust)}
+[data-theme="horst"] .btn.ghost{background:var(--choc);color:var(--cream);border-color:var(--mustard);box-shadow:none}
+
+[data-theme="horst"] .dock{background:var(--choc2);border-top:3px solid var(--mustard);border-radius:28px 28px 0 0;box-shadow:0 -6px 0 var(--rust)}
+[data-theme="horst"] .nowbtn{display:flex;align-items:center;gap:10px;text-align:left}
+[data-theme="horst"] .nowbtn:active{background:var(--choc3)}
+[data-theme="horst"] .now-title{font-family:var(--font-display);font-weight:800;color:var(--mustard);font-size:18px}
+[data-theme="horst"] .now-sub{color:var(--cream);opacity:.8}
+[data-theme="horst"] .rec{display:block;flex:none;position:relative;width:52px;height:52px;margin:6px;border-radius:50%;
+  background:radial-gradient(circle,transparent 0 34%,rgba(255,255,255,.06) 34.5% 35%,transparent 35.5% 100%),repeating-radial-gradient(circle,#1a0f0a 0 2px,#25160e 2px 3px);
+  border:2px solid #120a06;box-shadow:0 0 0 3px var(--orange),0 0 0 5px var(--mustard);
+  animation:spin 5s linear infinite;animation-play-state:paused}
+.playing .rec{animation-play-state:running}
+[data-theme="horst"] .rec::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 20deg,transparent 0 20%,rgba(255,255,255,.12) 25%,transparent 30% 70%,rgba(255,255,255,.12) 75%,transparent 80%)}
+[data-theme="horst"] .rec-label{position:absolute;inset:30%;border-radius:50%;border:2px solid #120a06;
+  background:conic-gradient(var(--rust),var(--orange),var(--mustard),var(--avocado),var(--rust))}
+[data-theme="horst"] .rec-label::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--choc)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){[data-theme="horst"] .rec{animation:none}}
+
+[data-theme="horst"] .seek{color:var(--cream)}
+[data-theme="horst"] input[type=range]::-webkit-slider-runnable-track{box-sizing:border-box;height:12px;border-radius:99px;border:2px solid var(--mustard);
+  background:linear-gradient(to right,var(--orange) var(--p,0%),var(--choc) var(--p,0%))}
+[data-theme="horst"] input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px;background:var(--mustard);border:3px solid var(--rust);box-shadow:none}
+[data-theme="horst"] .ctl{border:3px solid var(--mustard);background:var(--choc);color:var(--cream)}
+[data-theme="horst"] .ctl:active{background:var(--choc3)}
+[data-theme="horst"] .ctl.skip{color:var(--cream)}
+[data-theme="horst"] .ctl.play{background:var(--orange);color:var(--choc);border-color:var(--cream);box-shadow:0 5px 0 var(--rust)}
+[data-theme="horst"] .ctl.play:active{background:var(--orange);transform:scale(.95)}
+[data-theme="horst"] .sbtn{background:var(--orange);color:var(--choc);border:3px solid var(--cream);border-radius:99px;box-shadow:0 4px 0 var(--rust);font-weight:800}
+[data-theme="horst"] .sbtn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--rust);filter:none}
+[data-theme="horst"] .sval{font-family:var(--font-display);font-weight:800;color:var(--mustard)}
+[data-theme="horst"] .sval small{color:var(--cream)}
+[data-theme="horst"] #toast{background:var(--choc3);color:var(--cream);border:2px solid var(--mustard);bottom:calc(env(safe-area-inset-bottom,0px) + 330px)}
 </style>
 </head>
 <body>
 <div class="app" id="app">
+  <div class="stripes" aria-hidden="true"></div>
   <header>
     <button class="up" id="up" aria-label="Eine Ebene höher" hidden><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
     <div class="ttl"><span class="f-name" id="fName"></span><span class="f-sub" id="fSub" hidden></span></div>
+    <button class="hbtn" id="themeBtn" aria-label="Design wechseln"><svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></button>
   </header>
 
   <main id="main">
+    <div class="logo-wrap" id="logoTop"><svg class="logo" viewBox="0 0 440 190" role="img" aria-label="DJ Horst" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="flower">
+        <g fill="#f3e3be" stroke="#2a1810" stroke-width="2">
+          <circle cx="0" cy="-11" r="8"/><circle cx="10.5" cy="-3.4" r="8"/><circle cx="6.5" cy="9" r="8"/>
+          <circle cx="-6.5" cy="9" r="8"/><circle cx="-10.5" cy="-3.4" r="8"/>
+        </g>
+        <circle r="6.5" fill="#e8b33a" stroke="#2a1810" stroke-width="2"/>
+      </g>
+    </defs>
+    <g fill="none" stroke-linecap="butt">
+      <path d="M70 150 A150 150 0 0 1 370 150" stroke="#b3402b" stroke-width="16"/>
+      <path d="M86 150 A134 134 0 0 1 354 150" stroke="#d9621b" stroke-width="16"/>
+      <path d="M102 150 A118 118 0 0 1 338 150" stroke="#e8b33a" stroke-width="16"/>
+      <path d="M118 150 A102 102 0 0 1 322 150" stroke="#7a8b2e" stroke-width="16"/>
+    </g>
+    <g font-family="Cooper Black,Bauhaus 93,Rockwell Extra Bold,Georgia,serif" font-weight="900" font-size="84" text-anchor="middle">
+      <text x="226" y="152" textLength="330" lengthAdjust="spacingAndGlyphs" fill="#1a0f0a">DJ Horst</text>
+      <text x="223" y="149" textLength="330" lengthAdjust="spacingAndGlyphs" fill="#b3402b">DJ Horst</text>
+      <text x="220" y="146" textLength="330" lengthAdjust="spacingAndGlyphs" fill="#d9621b">DJ Horst</text>
+      <text x="217" y="143" textLength="330" lengthAdjust="spacingAndGlyphs" fill="#f3e3be" stroke="#2a1810" stroke-width="3" paint-order="stroke">DJ Horst</text>
+    </g>
+    <use href="#flower" x="38" y="60"/>
+    <use href="#flower" x="402" y="66"/>
+    <use href="#flower" x="70" y="172" transform="scale(.7) translate(30 74)"/>
+    <g transform="translate(396 168)" fill="none" stroke="#e8b33a" stroke-width="4">
+      <circle r="14"/><path d="M0 -14V14M0 0L-10 10M0 0L10 10"/>
+    </g>
+    <text x="220" y="184" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="15" fill="#e8b33a">Peace, Love &amp; gute Musik</text>
+  </svg></div>
     <div class="banner" id="banner" hidden>
       <p>Der Browser braucht kurz deine Erlaubnis, um die Musik zu lesen.</p>
       <button class="btn" id="grantBtn">Zugriff erlauben</button>
@@ -141,8 +260,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
   <section class="dock" aria-label="Wiedergabe">
     <button class="nowbtn" id="nowBtn" aria-label="Zum Ordner des aktuellen Titels">
-      <span class="now-title" id="nowTitle"></span>
-      <span class="now-sub" id="nowSub"></span>
+      <span class="rec" id="rec" aria-hidden="true"><span class="rec-label"></span></span>
+      <span class="nowtxt"><span class="now-title" id="nowTitle"></span><span class="now-sub" id="nowSub"></span></span>
     </button>
     <div class="seek">
       <span id="tCur">0:00</span>
@@ -162,7 +281,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     </div>
     <div class="speed">
       <button class="sbtn" id="slower" aria-label="Langsamer">−0.05</button>
-      <button class="sval" id="sval" aria-label="Tempo, tippen für 1.2×">1.2<small>×</small></button>
+      <button class="sval" id="sval" aria-label="Tempo">1.2<small>×</small></button>
       <button class="sbtn" id="faster" aria-label="Schneller">+0.05</button>
     </div>
   </section>
@@ -170,13 +289,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
 <div id="toast" role="status"></div>
 <audio id="audio" preload="metadata"></audio>
-<input type="file" id="fallback" multiple webkitdirectory hidden>
+<input type="file" id="fallback" multiple webkitdirectory accept="audio/*,.mp3,.m4a,.m4b,.aac,.flac,.ogg,.oga,.opus,.wav,.weba,.webm" hidden>
 
 <script>
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-const DEFAULT_SPEED = 1.2, MIN_SPEED = 0.5, MAX_SPEED = 3, SKIP = 10;
+const DEFAULT_SPEEDS = {classic:1.2, horst:1.0}, MIN_SPEED = 0.5, MAX_SPEED = 3, SKIP = 10;
+const THEME_NAME = {classic:'Music Player', horst:'DJ Horst'};
 const MIME = {mp3:'audio/mpeg', m4a:'audio/mp4', m4b:'audio/mp4', aac:'audio/aac', flac:'audio/flac',
   ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', weba:'audio/webm', webm:'audio/webm'};
 const extOf = n => (n.includes('.') ? n.split('.').pop() : '').toLowerCase();
@@ -194,8 +314,10 @@ const svg = (p, cls) => { const s = document.createElementNS('http://www.w3.org/
 
 /* ---------- Gespeicherter Zustand ---------- */
 const LS = 'musikplayer.v1';
-let st = {speed:DEFAULT_SPEED, pos:{}, browse:null, playPath:null};
+let st = {speeds:{}, pos:{}, browse:null, playPath:null, theme:null};
 try { const s = JSON.parse(localStorage.getItem(LS)); if (s) st = Object.assign(st, s); } catch {}
+if (!st.speeds || typeof st.speeds !== 'object') st.speeds = {};
+if (typeof st.speed === 'number'){ if (st.speeds.classic == null) st.speeds.classic = st.speed; delete st.speed; } // alter Stand
 const persist = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch {} };
 
 /* ---------- Gemerkte Ordner-Zugriffe (IndexedDB) ---------- */
@@ -230,7 +352,8 @@ let roots = [];        // {id, name, node, handle?, local?}
 let stack = [];        // Ordner-Pfad in der Ansicht: [{seg,label,node}, …]; leer = oberste Ebene
 let view = null;       // {key, dirs, files} der angezeigten Ordner-Ebene
 let play = null;       // {stack, key, files} – Ordner, aus dem gerade abgespielt wird
-let idx = 0, speed = DEFAULT_SPEED, needPerm = false;
+let theme = document.documentElement.dataset.theme === 'horst' ? 'horst' : 'classic';
+let idx = 0, speed = DEFAULT_SPEEDS[theme], needPerm = false;
 let objUrl = null, loadId = 0, viewToken = 0, pendingTime = 0, wantPlay = false, seeking = false, lastSave = 0;
 const audio = $('#audio');
 audio.preservesPitch = true;
@@ -312,6 +435,7 @@ function saveBrowse(){ st.browse = stack.map(e => e.seg); persist(); }
 function renderHeader(){
   const top = stack[stack.length - 1];
   $('#up').hidden = !stack.length;
+  $('#logoTop').hidden = stack.length > 0;
   $('#fName').textContent = top ? top.label : 'Ordner';
   const sub = stack.slice(0, -1).map(e => e.label).join(' › ');
   $('#fSub').textContent = sub; $('#fSub').hidden = !sub;
@@ -427,7 +551,7 @@ async function addFolder(){
     $('#fallback').click();
   }
 }
-function onFallback(ev){
+async function onFallback(ev){
   const files = [...ev.target.files].filter(f => MIME[extOf(f.name)]);
   ev.target.value = '';
   if (!files.length){ toast('Keine Musikdateien gefunden.'); return; }
@@ -444,13 +568,14 @@ function onFallback(ev){
     }
     node.files.push({name:f.name, file:f});
   }
-  let first = null;
+  const newIds = [];
   tops.forEach((node, name) => {
     roots = roots.filter(r => r.id !== 'local:' + name);
-    const r = {id:'local:' + name, name, local:true, node};
-    roots.push(r); first = first || r;
+    roots.push({id:'local:' + name, name, local:true, node});
+    newIds.push('local:' + name);
   });
-  stack = [rootEntry(first)]; showView();
+  needPerm = false;
+  await restoreSession(newIds);
 }
 async function removeRoot(r){
   if (!confirm('Freigabe für „' + r.name + '“ entfernen? Deine Dateien bleiben unberührt.')) return;
@@ -503,7 +628,11 @@ async function loadTrack(i, {time = 0, autoplay = false} = {}){
   if (autoplay) audio.play().catch(() => {});
 }
 function togglePlay(){
-  if (!play) return;
+  if (!play){
+    // Zugriff fehlt nach dem Start: ein Tipp auf Play erlaubt und startet direkt
+    if (needPerm) grantAccess().then(() => { if (play){ wantPlay = true; audio.play().catch(() => {}); } });
+    return;
+  }
   if (!audio.src){ loadTrack(idx, {autoplay:true}); return; }
   if (audio.paused){ wantPlay = true; audio.play().catch(() => {}); }
   else { wantPlay = false; audio.pause(); }
@@ -573,9 +702,24 @@ function setSpeed(v){
   speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, v));
   audio.defaultPlaybackRate = speed;
   audio.playbackRate = speed;
-  st.speed = speed; persist();
+  st.speeds[theme] = speed; persist();
   $('#sval').innerHTML = fmtSpeed(speed) + '<small>×</small>';
   updatePosState();
+}
+
+/* ---------- Design ---------- */
+function applyTheme(t, {save = false, announce = false} = {}){
+  theme = t;
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    m.content = t === 'horst' ? '#2a1810' : (m.media.includes('dark') ? '#0f1218' : '#f2f3f7');
+  });
+  if (save){ st.theme = t; persist(); }
+  const v = st.speeds[t];
+  setSpeed(typeof v === 'number' ? v : DEFAULT_SPEEDS[t]); // jedes Design merkt sich sein eigenes Tempo
+  $('#sval').setAttribute('aria-label', 'Tempo, tippen für ' + fmtSpeed(DEFAULT_SPEEDS[t]) + '×');
+  updateMeta();
+  if (announce) toast('Design: ' + THEME_NAME[t]);
 }
 
 /* ---------- Anzeige ---------- */
@@ -612,7 +756,7 @@ function updateMeta(){
   if (!('mediaSession' in navigator) || !play || !play.files[idx]) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: stripExt(play.files[idx].name), artist: play.stack[play.stack.length - 1].label,
-    artwork: [{src:'icon-512.png', sizes:'512x512', type:'image/png'}]
+    artwork: [{src:theme === 'horst' ? 'icon-horst-512.png' : 'icon-512.png', sizes:'512x512', type:'image/png'}]
   });
 }
 function updatePosState(){
@@ -639,7 +783,8 @@ $('#back10').onclick = () => skip(-SKIP);
 $('#fwd10').onclick = () => skip(SKIP);
 $('#faster').onclick = () => setSpeed(speed + 0.05);
 $('#slower').onclick = () => setSpeed(speed - 0.05);
-$('#sval').onclick = () => setSpeed(DEFAULT_SPEED);
+$('#sval').onclick = () => setSpeed(DEFAULT_SPEEDS[theme]);
+$('#themeBtn').onclick = () => applyTheme(theme === 'horst' ? 'classic' : 'horst', {save:true, announce:true});
 $('#up').onclick = up;
 $('#nowBtn').onclick = showPlaying;
 $('#grantBtn').onclick = grantAccess;
@@ -662,28 +807,41 @@ async function restore(){
     try { if (await r.handle.queryPermission({mode:'read'}) !== 'granted') needPerm = true; } catch { needPerm = true; }
   }
   if (needPerm || !roots.length){ stack = []; showView(); return; }
+  await restoreSession();
+}
+async function restoreSession(prefer){
   // Player: letzter Titel an der letzten Stelle (pausiert)
-  try {
-    const ps = await resolve(st.playPath);
-    if (ps && ps.length === st.playPath.length){
-      const l = await listNode(ps[ps.length - 1].node);
-      if (l.files.length){
-        const key = keyOf(ps), sp = st.pos[key];
-        play = {stack:ps.slice(), key, files:l.files};
-        let i = 0, t = 0;
-        if (sp){ const k = l.files.findIndex(x => x.name === sp.n); if (k >= 0){ i = k; t = sp.t || 0; } }
-        await loadTrack(i, {time:t, autoplay:false});
+  if (!play && st.playPath){
+    try {
+      const ps = await resolve(st.playPath);
+      if (ps && ps.length === st.playPath.length){
+        const l = await listNode(ps[ps.length - 1].node);
+        if (l.files.length){
+          const key = keyOf(ps), sp = st.pos[key];
+          play = {stack:ps.slice(), key, files:l.files};
+          let i = 0, t = 0;
+          if (sp){ const k = l.files.findIndex(x => x.name === sp.n); if (k >= 0){ i = k; t = sp.t || 0; } }
+          await loadTrack(i, {time:t, autoplay:false});
+        }
       }
-    }
-  } catch { needPerm = true; }
+    } catch { needPerm = true; }
+  }
   // Ansicht: der Ordner, in dem du zuletzt warst
   let vs = null;
-  try { vs = await resolve(st.browse) || (play ? play.stack.slice() : null); } catch {}
+  try { vs = await resolve(st.browse); } catch {}
+  if (prefer){
+    if (!(vs && vs.length && prefer.includes(vs[0].seg))){
+      const r = roots.find(x => x.id === prefer[0]);
+      vs = r ? [rootEntry(r)] : null;
+    }
+  } else if (!vs && play){
+    vs = play.stack.slice();
+  }
   stack = vs || [];
   showView();
 }
 (async function init(){
-  setSpeed(typeof st.speed === 'number' ? st.speed : DEFAULT_SPEED);
+  applyTheme(theme);
   try { roots = ((await DB.all()) || []).map(r => ({...r, node:{kind:'real', handle:r.handle}})); } catch { roots = []; }
   await restore();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')){

@@ -1,4 +1,4 @@
-const C = 'musikplayer-v5';
+const C = 'musikplayer-v7';
 const FILES = ['./', 'index.html', 'horst.html', 'manifest.webmanifest', 'manifest-horst.webmanifest',
   'icon-192.png', 'icon-512.png', 'icon-horst-180.png', 'icon-horst-192.png', 'icon-horst-512.png'];
 self.addEventListener('install', e => {

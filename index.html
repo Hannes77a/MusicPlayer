@@ -131,6 +131,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 /* Basis-Bausteine (für beide Designs) */
 .hbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--muted)}
 .hbtn:active{background:var(--soft)}
+.hbtn.on{background:var(--soft);color:var(--accent)}
 .hbtn svg{width:24px;height:24px}
 .stripes{display:none;flex:none;height:14px;margin-top:env(safe-area-inset-top,0px);
   background:linear-gradient(#b3402b 0 25%,#d9621b 25% 50%,#e8b33a 50% 75%,#7a8b2e 75% 100%)}
@@ -160,6 +161,7 @@ html[data-theme="horst"] body{
 [data-theme="horst"] .up,[data-theme="horst"] .hbtn{width:44px;height:44px;border:3px solid var(--mustard);background:var(--choc);color:var(--cream)}
 [data-theme="horst"] .up:active,[data-theme="horst"] .hbtn:active{background:var(--choc3)}
 [data-theme="horst"] .up svg,[data-theme="horst"] .hbtn svg{width:22px;height:22px}
+[data-theme="horst"] .hbtn.on{background:var(--orange);color:var(--choc);border-color:var(--cream)}
 
 [data-theme="horst"] main{padding:6px 16px 24px 12px;scrollbar-color:var(--orange) var(--choc)}
 [data-theme="horst"] #list{background:var(--choc2);border:3px solid var(--mustard);border-radius:24px 24px 24px 8px;box-shadow:6px 6px 0 var(--rust);padding:8px}
@@ -217,6 +219,7 @@ html[data-theme="horst"] body{
   <header>
     <button class="up" id="up" aria-label="Eine Ebene höher" hidden><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
     <div class="ttl"><span class="f-name" id="fName"></span><span class="f-sub" id="fSub" hidden></span></div>
+    <button class="hbtn" id="awakeBtn" aria-label="Bildschirm anlassen" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button class="hbtn" id="themeBtn" aria-label="Design wechseln"><svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></button>
   </header>
 
@@ -288,7 +291,7 @@ html[data-theme="horst"] body{
 </div>
 
 <div id="toast" role="status"></div>
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="auto"></audio>
 <input type="file" id="fallback" multiple webkitdirectory accept="audio/*,.mp3,.m4a,.m4b,.aac,.flac,.ogg,.oga,.opus,.wav,.weba,.webm" hidden>
 
 <script>
@@ -297,6 +300,7 @@ html[data-theme="horst"] body{
 const $ = s => document.querySelector(s);
 const DEFAULT_SPEEDS = {classic:1.2, horst:1.0}, MIN_SPEED = 0.5, MAX_SPEED = 3, SKIP = 10;
 const THEME_NAME = {classic:'Music Player', horst:'DJ Horst'};
+const PRELOAD_AHEAD = 2, PRELOAD_MAX = 80 * 1024 * 1024; // nächste Titel vorab in den Arbeitsspeicher laden
 const MIME = {mp3:'audio/mpeg', m4a:'audio/mp4', m4b:'audio/mp4', aac:'audio/aac', flac:'audio/flac',
   ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', wav:'audio/wav', weba:'audio/webm', webm:'audio/webm'};
 const extOf = n => (n.includes('.') ? n.split('.').pop() : '').toLowerCase();
@@ -314,7 +318,7 @@ const svg = (p, cls) => { const s = document.createElementNS('http://www.w3.org/
 
 /* ---------- Gespeicherter Zustand ---------- */
 const LS = 'musikplayer.v1';
-let st = {speeds:{}, pos:{}, browse:null, playPath:null, theme:null};
+let st = {speeds:{}, pos:{}, browse:null, playPath:null, theme:null, keepAwake:false};
 try { const s = JSON.parse(localStorage.getItem(LS)); if (s) st = Object.assign(st, s); } catch {}
 if (!st.speeds || typeof st.speeds !== 'object') st.speeds = {};
 if (typeof st.speed === 'number'){ if (st.speeds.classic == null) st.speeds.classic = st.speed; delete st.speed; } // alter Stand
@@ -354,9 +358,35 @@ let view = null;       // {key, dirs, files} der angezeigten Ordner-Ebene
 let play = null;       // {stack, key, files} – Ordner, aus dem gerade abgespielt wird
 let theme = document.documentElement.dataset.theme === 'horst' ? 'horst' : 'classic';
 let idx = 0, speed = DEFAULT_SPEEDS[theme], needPerm = false;
+let wakeLock = null, keepAwake = !!st.keepAwake;
+const pre = new Map(); let preRun = 0;
 let objUrl = null, loadId = 0, viewToken = 0, pendingTime = 0, wantPlay = false, seeking = false, lastSave = 0;
 const audio = $('#audio');
 audio.preservesPitch = true;
+
+/* ---------- Hintergrund-Wiedergabe absichern ----------
+   Beim Titelwechsel war bisher kurz „nichts“ aktiv (Titel zu Ende, nächster noch nicht gestartet). Android kann in
+   dieser Lücke die Medien-Benachrichtigung abbauen und den Ton im Hintergrund dann stumm schalten. Deshalb läuft
+   solange Musik gewünscht ist ein unhörbarer Dauer-Player mit, und der Zustand „spielt“ bleibt beim Wechsel bestehen. */
+function silentWavUrl(){
+  const rate = 8000, n = rate * 10; // 10 s Stille (sehr kurze Medien ignoriert Chrome)
+  const b = new ArrayBuffer(44 + n), v = new DataView(b);
+  const w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  new Uint8Array(b, 44).fill(128);
+  return URL.createObjectURL(new Blob([b], {type:'audio/wav'}));
+}
+const keeper = new Audio();
+keeper.loop = true; keeper.preload = 'auto';
+let keepUrl = null, keepT = null;
+function startKeeper(){
+  clearTimeout(keepT);
+  if (!keepUrl){ keepUrl = silentWavUrl(); keeper.src = keepUrl; }
+  if (keeper.paused) keeper.play().catch(() => {});
+}
+function stopKeeper(){ clearTimeout(keepT); if (!keeper.paused) keeper.pause(); }
 
 const keyOf = s => s.map((e, i) => i === 0 ? e.label : e.seg).join('/');
 
@@ -602,16 +632,22 @@ async function loadTrack(i, {time = 0, autoplay = false} = {}){
   if (!play || !play.files[i]) return;
   const my = ++loadId;
   const f = play.files[i];
-  let file;
-  try { file = f.file || await f.handle.getFile(); }
-  catch {
-    toast('Zugriff fehlt – bitte „Zugriff erlauben“ tippen.');
-    needPerm = true; $('#banner').hidden = false;
-    return;
+  let url = null;
+  const pid = preId(play.key, f.name), hit = pre.get(pid);
+  if (hit){ pre.delete(pid); url = hit.url; } // liegt schon im Speicher: kein Dateizugriff nötig, Wechsel ohne Verzögerung
+  else {
+    let file;
+    try { file = f.file || await f.handle.getFile(); }
+    catch {
+      toast('Zugriff fehlt – bitte „Zugriff erlauben“ tippen.');
+      needPerm = true; $('#banner').hidden = false;
+      return;
+    }
+    if (my !== loadId) return;
+    url = URL.createObjectURL(file.slice(0, file.size, MIME[extOf(f.name)] || file.type));
   }
-  if (my !== loadId) return;
   if (objUrl) URL.revokeObjectURL(objUrl);
-  objUrl = URL.createObjectURL(file.slice(0, file.size, MIME[extOf(f.name)] || file.type));
+  objUrl = url;
   idx = i;
   pendingTime = time;
   wantPlay = autoplay;
@@ -626,6 +662,7 @@ async function loadTrack(i, {time = 0, autoplay = false} = {}){
   setSeek(time, 0);
   updateMeta();
   if (autoplay) audio.play().catch(() => {});
+  syncWake();
 }
 function togglePlay(){
   if (!play){
@@ -661,14 +698,25 @@ audio.addEventListener('timeupdate', () => {
   if (Date.now() - lastSave > 2000) savePos();
   updatePosState();
 });
-audio.addEventListener('play', () => setPlayingUI(true));
-audio.addEventListener('pause', () => { setPlayingUI(false); savePos(true); });
+audio.addEventListener('play', () => { setPlayingUI(true); syncWake(); startKeeper(); });
+audio.addEventListener('pause', () => {
+  savePos(true); syncWake();
+  const gap = audio.ended && wantPlay;     // natürlicher Titelwechsel folgt sofort: Zustand „spielt“ nicht kippen
+  if (!gap) setPlayingUI(false);
+  if (!wantPlay) stopKeeper();
+  else {                                   // von außen pausiert (z. B. Anruf)? dann Wächter nach kurzer Zeit beenden
+    clearTimeout(keepT);
+    keepT = setTimeout(() => { if (audio.paused){ wantPlay = false; stopKeeper(); syncWake(); } }, 4000);
+  }
+});
+audio.addEventListener('playing', () => preloadAhead());
 audio.addEventListener('ended', () => {
   if (play && idx < play.files.length - 1){
     loadTrack(idx + 1, {autoplay:true});
   } else if (play){
     // Ende des Ordners: stoppen, nicht in den nächsten Ordner springen
     wantPlay = false;
+    setPlayingUI(false); stopKeeper(); syncWake();
     saveRaw(play.files[idx].name, 0);
     audio.currentTime = 0;
     setSeek(0, audio.duration);
@@ -678,7 +726,52 @@ audio.addEventListener('error', () => {
   if (!audio.src) return;
   toast('Diese Datei kann nicht abgespielt werden.');
   if (play && wantPlay && idx < play.files.length - 1) loadTrack(idx + 1, {autoplay:true});
+  else { wantPlay = false; setPlayingUI(false); stopKeeper(); syncWake(); }
 });
+
+/* ---------- Nächste Titel vorladen ---------- */
+// Damit der Titelwechsel bei ausgeschaltetem Bildschirm nicht von einem Dateizugriff im Hintergrund abhängt,
+// liegen die nächsten Titel schon im Arbeitsspeicher, bevor der aktuelle zu Ende ist.
+const preId = (key, name) => key + '\n' + name;
+async function preloadAhead(){
+  if (!play) return;
+  const run = ++preRun, p = play, i0 = idx;
+  const wanted = [];
+  for (let k = 1; k <= PRELOAD_AHEAD; k++){ const f = p.files[i0 + k]; if (f) wanted.push(f); }
+  const keep = new Set(wanted.map(f => preId(p.key, f.name)));
+  for (const [id, v] of pre){ if (!keep.has(id)){ URL.revokeObjectURL(v.url); pre.delete(id); } }
+  for (const f of wanted){
+    const id = preId(p.key, f.name);
+    if (pre.has(id)) continue;
+    try {
+      if (run !== preRun) return;
+      const file = f.file || await f.handle.getFile();
+      if (file.size > PRELOAD_MAX) continue; // sehr große Dateien werden wie bisher direkt gelesen
+      const buf = await file.arrayBuffer();
+      if (run !== preRun || pre.has(id)) return;
+      pre.set(id, {url:URL.createObjectURL(new Blob([buf], {type:MIME[extOf(f.name)] || file.type}))});
+    } catch { return; }
+  }
+}
+
+/* ---------- Bildschirm anlassen (optional) ---------- */
+async function syncWake(){
+  if (!('wakeLock' in navigator)) return;
+  const want = keepAwake && (!audio.paused || wantPlay) && !document.hidden;
+  try {
+    if (want && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!want && wakeLock){
+      const w = wakeLock; wakeLock = null; await w.release();
+    }
+  } catch { wakeLock = null; }
+}
+function setAwakeUI(){
+  const b = $('#awakeBtn');
+  b.classList.toggle('on', keepAwake);
+  b.setAttribute('aria-pressed', String(keepAwake));
+}
 
 /* ---------- Position merken ---------- */
 function saveRaw(name, t){
@@ -692,7 +785,7 @@ function savePos(force){
   if (pendingTime > 0) return; // Datei lädt noch, Zielzeit nicht überschreiben
   saveRaw(play.files[idx].name, audio.currentTime || 0);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(true); syncWake(); });
 addEventListener('pagehide', () => savePos(true));
 
 /* ---------- Tempo ---------- */
@@ -785,6 +878,12 @@ $('#faster').onclick = () => setSpeed(speed + 0.05);
 $('#slower').onclick = () => setSpeed(speed - 0.05);
 $('#sval').onclick = () => setSpeed(DEFAULT_SPEEDS[theme]);
 $('#themeBtn').onclick = () => applyTheme(theme === 'horst' ? 'classic' : 'horst', {save:true, announce:true});
+$('#awakeBtn').onclick = () => {
+  if (!('wakeLock' in navigator)){ toast('Dieser Browser kann den Bildschirm nicht anlassen.'); return; }
+  keepAwake = !keepAwake; st.keepAwake = keepAwake; persist();
+  setAwakeUI(); syncWake();
+  toast(keepAwake ? 'Bildschirm bleibt an, solange Musik läuft.' : 'Bildschirm darf wieder ausgehen.');
+};
 $('#up').onclick = up;
 $('#nowBtn').onclick = showPlaying;
 $('#grantBtn').onclick = grantAccess;
@@ -842,6 +941,7 @@ async function restoreSession(prefer){
 }
 (async function init(){
   applyTheme(theme);
+  setAwakeUI();
   try { roots = ((await DB.all()) || []).map(r => ({...r, node:{kind:'real', handle:r.handle}})); } catch { roots = []; }
   await restore();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
